@@ -1,0 +1,55 @@
+# ==============================
+# AI Meeting Assistant
+# Python >= 3.10
+# ==============================
+
+# -------- Audio / Video --------
+yt-dlp
+pydub
+ffmpeg-python
+
+# -------- Speech-to-Text --------
+openai-whisper
+torch
+torchaudio
+
+# -------- Translation --------
+deep-translator
+
+# -------- LLM --------
+langchain
+langchain-core
+langchain-community
+langchain-mistralai
+mistralai
+
+# -------- RAG --------
+chromadb
+sentence-transformers
+langchain-huggingface
+huggingface-hub
+tiktoken
+
+# -------- Streamlit --------
+streamlit
+streamlit-extras
+watchdog
+
+# -------- PDF Export --------
+reportlab
+fpdf2
+
+# -------- Utilities --------
+python-dotenv
+numpy
+requests
+tqdm
+
+# -------- Optional Dependencies --------
+beautifulsoup4
+lxml
+pandas
+setuptools
+soundfile
+librosa
+regex
