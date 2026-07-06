@@ -53,3 +53,8 @@ setuptools
 soundfile
 librosa
 regex
+
+# -------- API Backend --------
+fastapi
+uvicorn
+python-multipart

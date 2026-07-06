@@ -19,6 +19,23 @@ def download_youtube_audio(url :str) ->str:
         ],
         "quiet": True,
     }
+    
+    # Check for cookies.txt in the root directory or working directory to bypass bot protection
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root_cookies_path = os.path.join(project_root, "cookies.txt")
+    
+    if os.path.exists(root_cookies_path):
+        print(f"Using cookies from: {root_cookies_path}")
+        ydl_opts["cookiefile"] = root_cookies_path
+    elif os.path.exists("cookies.txt"):
+        print("Using cookies from: cookies.txt")
+        ydl_opts["cookiefile"] = "cookies.txt"
+    else:
+        # Fallback: try to extract cookies from local browsers
+        # Note: This may fail if the browser is running and locks the database.
+        print("cookies.txt not found. Attempting to extract cookies from browser (chrome/edge/firefox)...")
+        ydl_opts["cookiesfrombrowser"] = ("chrome", "edge", "firefox", "opera")
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")

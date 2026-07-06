@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 *.log
 .ipynb_checkpoints/
+downloades/
+vector_db/
+cookies.txt
+
