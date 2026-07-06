@@ -7,7 +7,7 @@ os.makedirs(DOWNLOAD_DIR,exist_ok = True)
 
 def download_youtube_audio(url :str) ->str:
     output_path = os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s")
-    ydl_opts = {
+    base_opts = {
         "format": "bestaudio/best",
         "outtmpl": output_path,
         "postprocessors": [
@@ -24,22 +24,51 @@ def download_youtube_audio(url :str) ->str:
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     root_cookies_path = os.path.join(project_root, "cookies.txt")
     
+    cookie_file = None
     if os.path.exists(root_cookies_path):
-        print(f"Using cookies from: {root_cookies_path}")
-        ydl_opts["cookiefile"] = root_cookies_path
+        cookie_file = root_cookies_path
     elif os.path.exists("cookies.txt"):
-        print("Using cookies from: cookies.txt")
-        ydl_opts["cookiefile"] = "cookies.txt"
-    else:
-        # Fallback: try to extract cookies from local browsers
-        # Note: This may fail if the browser is running and locks the database.
-        print("cookies.txt not found. Attempting to extract cookies from browser (chrome/edge/firefox)...")
-        ydl_opts["cookiesfrombrowser"] = ("chrome", "edge", "firefox", "opera")
+        cookie_file = "cookies.txt"
+        
+    if cookie_file:
+        print(f"Using cookies file: {cookie_file}")
+        ydl_opts = base_opts.copy()
+        ydl_opts["cookiefile"] = cookie_file
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
+        return filename
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
-    return filename
+    # If no cookies.txt, try extracting cookies browser-by-browser, catching errors gracefully
+    print("cookies.txt not found. Attempting browser cookie extraction...")
+    browsers = ["chrome", "edge", "opera", "firefox"]
+    last_error = None
+    
+    for browser in browsers:
+        try:
+            print(f"Trying to extract cookies from '{browser}'...")
+            ydl_opts = base_opts.copy()
+            ydl_opts["cookiesfrombrowser"] = (browser,)
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
+            print(f"Successfully downloaded using '{browser}' cookies!")
+            return filename
+        except Exception as e:
+            last_error = e
+            print(f"Could not extract cookies from '{browser}': {e}")
+            
+    # As a final resort, try downloading without cookies
+    print("All browser cookie extractions failed. Trying download without cookies...")
+    try:
+        with yt_dlp.YoutubeDL(base_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
+        return filename
+    except Exception as e:
+        print(f"Download without cookies failed: {e}")
+        # Raise the last error from the browser extraction if available
+        raise last_error or e
 
 
 
