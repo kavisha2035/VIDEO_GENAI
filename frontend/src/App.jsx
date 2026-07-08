@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
-import SourceLoader from './components/SourceLoader';
+import SourceLoader from '././components/SourceLoader';
+import TranscriptAnalystLoader from './components/TranscriptAnalystLoader';
 import HeroCard from './components/HeroCard';
 import NotesCard from './components/NotesCard';
 import TranscriptCard from './components/TranscriptCard';
@@ -11,7 +12,7 @@ import './App.css';
 const SERVER_URL = 'http://localhost:8000';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('video-qa');
   
   // Pipeline status
   const [isProcessing, setIsProcessing] = useState(false);
@@ -84,7 +85,7 @@ export default function App() {
 
   const handleStartProcess = async (source, language) => {
     setIsProcessing(true);
-    setStatusMessage('Initiating meeting assistant pipeline...');
+    setStatusMessage('Initiating video processing pipeline...');
     setProgress(5);
     setResult(null);
     setError(null);
@@ -106,6 +107,42 @@ export default function App() {
       setIsProcessing(false);
       setError('Could not connect to the backend API server.');
     }
+  };
+
+  const handleStartAnalysis = async (transcriptText) => {
+    setIsProcessing(true);
+    setStatusMessage('Initiating meeting transcript analysis...');
+    setProgress(5);
+    setResult(null);
+    setError(null);
+    setChatHistory([]);
+
+    try {
+      const response = await fetch(`${SERVER_URL}/api/analyze-transcript`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript: transcriptText })
+      });
+      
+      const data = await response.json();
+      if (!data.success) {
+        setIsProcessing(false);
+        setError(data.detail || 'Failed to start transcript analysis.');
+      }
+    } catch (err) {
+      setIsProcessing(false);
+      setError('Could not connect to the backend API server.');
+    }
+  };
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setResult(null);
+    setIsProcessing(false);
+    setStatusMessage('');
+    setProgress(0);
+    setError(null);
+    setChatHistory([]);
   };
 
   const handleSendMessage = async (text) => {
@@ -157,7 +194,7 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} />
       
       <main className="main-content-panel">
         <header className="app-header">
@@ -172,7 +209,7 @@ export default function App() {
           </div>
         </header>
 
-        {activeTab === 'dashboard' && (
+        {(activeTab === 'video-qa' || activeTab === 'meeting-analyst') && (
           <div className="tab-view-container">
             {error && (
               <div className="pipeline-error-alert glass-card">
@@ -188,11 +225,18 @@ export default function App() {
             )}
 
             {!isProcessing && !result && !error && (
-              <SourceLoader 
-                onStartProcess={handleStartProcess} 
-                isProcessing={isProcessing}
-                serverUrl={SERVER_URL}
-              />
+              activeTab === 'video-qa' ? (
+                <SourceLoader 
+                  onStartProcess={handleStartProcess} 
+                  isProcessing={isProcessing}
+                  serverUrl={SERVER_URL}
+                />
+              ) : (
+                <TranscriptAnalystLoader 
+                  onStartAnalysis={handleStartAnalysis}
+                  isProcessing={isProcessing}
+                />
+              )
             )}
 
             {isProcessing && (
@@ -203,7 +247,9 @@ export default function App() {
                   </div>
                 </div>
                 
-                <h3 className="pipeline-loader-title">Analyzing Meeting Data</h3>
+                <h3 className="pipeline-loader-title">
+                  {activeTab === 'video-qa' ? 'Processing Video File' : 'Analyzing Meeting Transcript'}
+                </h3>
                 <p className="pipeline-loader-desc">{statusMessage}</p>
 
                 <div className="pipeline-progress-bar-bg">
@@ -211,42 +257,70 @@ export default function App() {
                 </div>
 
                 <div className="pipeline-steps-indicator">
-                  <div className={`step-item ${progress >= 15 ? 'active' : ''}`}>Download / Convert</div>
-                  <div className={`step-item ${progress >= 35 ? 'active' : ''}`}>Transcription</div>
-                  <div className={`step-item ${progress >= 65 ? 'active' : ''}`}>AI Summarizer</div>
-                  <div className={`step-item ${progress >= 85 ? 'active' : ''}`}>Extraction</div>
-                  <div className={`step-item ${progress >= 95 ? 'active' : ''}`}>RAG Indexing</div>
+                  {activeTab === 'video-qa' ? (
+                    <>
+                      <div className={`step-item ${progress >= 25 ? 'active' : ''}`}>Download / Convert</div>
+                      <div className={`step-item ${progress >= 50 ? 'active' : ''}`}>Transcription</div>
+                      <div className={`step-item ${progress >= 75 ? 'active' : ''}`}>Title Gen</div>
+                      <div className={`step-item ${progress >= 90 ? 'active' : ''}`}>RAG Indexing</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className={`step-item ${progress >= 20 ? 'active' : ''}`}>Title Gen</div>
+                      <div className={`step-item ${progress >= 40 ? 'active' : ''}`}>Summarization</div>
+                      <div className={`step-item ${progress >= 70 ? 'active' : ''}`}>Extraction</div>
+                      <div className={`step-item ${progress >= 90 ? 'active' : ''}`}>RAG Indexing</div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
 
             {result && !isProcessing && (
               <div className="dashboard-grid">
-                <div className="dashboard-main-col">
-                  <HeroCard result={result} onReset={handleReset} />
-                  <NotesCard result={result} />
-                </div>
-                
-                <div className="dashboard-side-col">
-                  <ChatCard 
-                    onSendMessage={handleSendMessage} 
-                    chatHistory={chatHistory} 
-                    isWaitingForReply={isWaitingForReply} 
-                  />
-                  <TranscriptCard transcript={result.transcript} />
-                </div>
+                {activeTab === 'video-qa' ? (
+                  <>
+                    <div className="dashboard-main-col">
+                      <HeroCard result={result} onReset={handleReset} />
+                      <TranscriptCard transcript={result.transcript} />
+                    </div>
+                    
+                    <div className="dashboard-side-col">
+                      <ChatCard 
+                        onSendMessage={handleSendMessage} 
+                        chatHistory={chatHistory} 
+                        isWaitingForReply={isWaitingForReply} 
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="dashboard-main-col">
+                      <HeroCard result={result} onReset={handleReset} />
+                      <NotesCard result={result} />
+                    </div>
+                    
+                    <div className="dashboard-side-col">
+                      <ChatCard 
+                        onSendMessage={handleSendMessage} 
+                        chatHistory={chatHistory} 
+                        isWaitingForReply={isWaitingForReply} 
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
         )}
 
-        {activeTab !== 'dashboard' && (
+        {activeTab !== 'video-qa' && activeTab !== 'meeting-analyst' && (
           <div className="placeholder-tab-view glass-card">
             <Layers size={48} className="placeholder-icon" />
             <h3>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h3>
-            <p>This tab is a placeholder. Navigate back to the Dashboard to process videos and view notes.</p>
-            <button className="back-dash-btn" onClick={() => setActiveTab('dashboard')}>
-              Go to Dashboard
+            <p>This tab is a placeholder. Navigate back to Video Q&A or Meeting Analyst to process details.</p>
+            <button className="back-dash-btn" onClick={() => setActiveTab('video-qa')}>
+              Go to Video Q&A
             </button>
           </div>
         )}

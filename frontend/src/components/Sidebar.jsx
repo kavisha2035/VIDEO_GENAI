@@ -12,7 +12,8 @@ import {
 
 export default function Sidebar({ activeTab, setActiveTab }) {
   const menuItems = [
-    { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { id: 'video-qa', icon: Video, label: 'Video Q&A' },
+    { id: 'meeting-analyst', icon: LayoutDashboard, label: 'Meeting Analyst' },
     { id: 'history', icon: History, label: 'History' },
     { id: 'projects', icon: Folder, label: 'Projects' },
     { id: 'chat', icon: MessageSquare, label: 'AI Chat' },
