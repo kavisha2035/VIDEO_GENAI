@@ -14,8 +14,8 @@
   --text-secondary: #64748b;
   --text-muted: #94a3b8;
   
-  --accent-purple: #7c3aed;
-  --accent-purple-light: #f5f3ff;
+  --accent-purple: #1e40af;
+  --accent-purple-light: #eff6ff;
   --accent-pink: #db2777;
   --accent-pink-light: #fdf2f8;
   --accent-green: #059669;
@@ -110,7 +110,7 @@ body::before {
 .spinner {
   width: 24px;
   height: 24px;
-  border: 3px solid rgba(124, 58, 237, 0.1);
+  border: 3px solid rgba(30, 64, 175, 0.1);
   border-top-color: var(--accent-purple);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
